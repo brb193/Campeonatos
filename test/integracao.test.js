@@ -156,8 +156,36 @@ test('web: CSRF, sessão no banco, telas e saída', async () => {
   assert.equal((await enviar('/modalidades', cookie, { ...campos, _csrf: tokenDe(novo) })).status, 302);
   assert.equal(await Modalidade.count({ where: { nome: 'Futsal Sub-17' } }), 1);
 
+  const modalidade = await Modalidade.findOne({ where: { nome: 'Futsal Sub-17' } });
+  await Modalidade.findOrCreate({ where: { nome: 'Repetida' }, defaults: { nome: 'Repetida', regra: 'FUTSAL', qtd_jogadores_campo: 5 } });
+  const falhou = await enviar(`/modalidades/${modalidade.id}`, cookie, {
+    ...campos, nome: 'Repetida', descricao: 'texto digitado', _csrf: tokenDe(novo),
+  });
+  assert.equal(falhou.status, 400);
+  assert.match(await falhou.text(), /texto digitado/, 'edição com erro mantém o que foi digitado');
+
   assert.equal((await enviar('/logout', cookie, { _csrf: tokenDe(novo) })).status, 302);
   assert.equal((await fetch(`${base}/`, { headers: { cookie }, redirect: 'manual' })).status, 302);
+});
+
+test('web: menu por perfil e acesso restrito com página própria', async () => {
+  const pagina = await fetch(`${base}/login`);
+  const cookieInicial = pagina.headers.getSetCookie()[0].split(';')[0];
+  const _csrf = (await pagina.text()).match(/name="_csrf" value="(\w+)"/)[1];
+  const login = await fetch(`${base}/login`, {
+    method: 'POST', redirect: 'manual', headers: { cookie: cookieInicial },
+    body: new URLSearchParams({ email: 'capitao@exemplo.com', senha: SENHA, _csrf }),
+  });
+  const headers = { cookie: login.headers.getSetCookie()[0].split(';')[0] };
+  const inicio = await (await fetch(`${base}/`, { headers })).text();
+  assert.match(inicio, /Meu elenco/);
+  assert.doesNotMatch(inicio, /href="\/usuarios"/);
+  const restrita = await fetch(`${base}/usuarios`, { headers });
+  assert.equal(restrita.status, 403);
+  assert.match(await restrita.text(), /Acesso restrito/);
+  for (const rota of ['/equipes', '/jogadores', '/inscricoes', '/partidas', '/campeonatos', '/sumulas']) {
+    assert.equal((await fetch(base + rota, { headers })).status, 200, rota);
+  }
 });
 
 test('API: rota inexistente e documentação', async () => {

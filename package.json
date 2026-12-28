@@ -7,7 +7,7 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/scripts/seed.js",
-    "test": "node --test test/regras.test.js test/datas.test.js",
+    "test": "node --test test/regras.test.js test/datas.test.js test/visual.test.js",
     "test:integracao": "node --test test/integracao.test.js"
   },
   "engines": {

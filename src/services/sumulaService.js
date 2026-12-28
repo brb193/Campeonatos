@@ -8,8 +8,8 @@ const servico = criarServico(SumulaEstatistica, {
       model: Partida,
       as: 'partida',
       include: [
-        { model: Equipe, as: 'mandante', attributes: ['id', 'nome'] },
-        { model: Equipe, as: 'visitante', attributes: ['id', 'nome'] },
+        { model: Equipe, as: 'mandante', attributes: ['id', 'nome', 'escudo_url'] },
+        { model: Equipe, as: 'visitante', attributes: ['id', 'nome', 'escudo_url'] },
       ],
     },
     { model: Jogador, as: 'jogador', attributes: ['id', 'nome', 'numero_camisa'] },

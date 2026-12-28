@@ -1,0 +1,10 @@
+<div class="confronto">
+  <%- include('equipe', { equipe: partida.mandante }) %>
+  <% if (partida.status === 'FINALIZADA') { %>
+    <span class="placar"><%= partida.placar_mandante %> – <%= partida.placar_visitante %></span>
+  <% } else { %>
+    <span class="placar aguardando">x</span>
+  <% } %>
+  <%- include('equipe', { equipe: partida.visitante }) %>
+  <small><%= partida.campeonato?.nome %></small>
+</div>

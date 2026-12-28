@@ -9,7 +9,10 @@ module.exports = (perfisPermitidos) => (req, res, next) => {
     if (req.originalUrl.startsWith('/api')) {
       return res.status(403).json({ erro: 'Acesso negado para o perfil informado.' });
     }
-    return res.status(403).send('Acesso negado para o seu perfil.');
+    return res.status(403).render('erro', {
+      titulo: 'Acesso restrito',
+      mensagem: 'O seu perfil não tem acesso a esta página.',
+    });
   }
 
   return next();

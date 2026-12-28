@@ -1,0 +1,7 @@
+<span class="equipe">
+  <span class="escudo" aria-hidden="true">
+    <svg viewBox="0 0 34 38"><path d="M2 3h30v18c0 8-8 13-15 16C10 34 2 29 2 21z" fill="<%= corDoEscudo(equipe?.nome) %>"/><path d="M17 3h15v18c0 8-8 13-15 16z" fill="#fff" opacity=".14"/><text x="17" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#fff"><%= iniciais(equipe?.nome) %></text></svg>
+    <% if (equipe?.escudo_url) { %><img src="<%= equipe.escudo_url %>" alt="" referrerpolicy="no-referrer"><% } %>
+  </span>
+  <span><%= equipe?.nome ?? '-' %></span>
+</span>

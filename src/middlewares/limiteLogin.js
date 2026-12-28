@@ -11,6 +11,6 @@ module.exports = rateLimit({
   legacyHeaders: false,
   handler: (req, res) => {
     if (req.originalUrl.startsWith('/api')) return res.status(429).json({ erro: MENSAGEM });
-    return res.status(429).render('login', { titulo: 'Entrar', erro: MENSAGEM });
+    return res.status(429).render('login', { titulo: 'Entrar', erro: MENSAGEM, email: req.body?.email });
   },
 });

@@ -61,7 +61,7 @@ npm run dev    # desenvolvimento (reinicia ao salvar, com nodemon)
 ### 5. Rodar os testes
 
 ```bash
-npm test                  # regras das modalidades e datas, sem banco
+npm test                  # regras, datas e escudos, sem banco
 npm run test:integracao   # API e telas, em um schema temporário do banco do .env
 ```
 
@@ -135,6 +135,7 @@ src/
 │   └── entidades.js     # descrição de cada entidade: campos, colunas e perfis
 ├── models/              # Model: tabelas e relacionamentos (Sequelize)
 ├── views/               # View: telas EJS (login, home, lista e formulário genéricos)
+├── public/              # tema Rodada (rodada.css), fontes, ícone e app.js
 ├── controllers/         # Controller
 │   ├── crudController.js      # sistema web (renderiza as views)
 │   ├── apiController.js       # API REST (responde em JSON)

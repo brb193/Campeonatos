@@ -43,8 +43,8 @@ const servico = criarServico(Partida, {
   aposAlterar: (registro) => recalcularPontos(registro.campeonato_id),
   include: () => [
     { model: Campeonato, as: 'campeonato', attributes: ['id', 'nome'] },
-    { model: Equipe, as: 'mandante', attributes: ['id', 'nome'] },
-    { model: Equipe, as: 'visitante', attributes: ['id', 'nome'] },
+    { model: Equipe, as: 'mandante', attributes: ['id', 'nome', 'escudo_url'] },
+    { model: Equipe, as: 'visitante', attributes: ['id', 'nome', 'escudo_url'] },
     { model: Usuario, as: 'arbitro', attributes: ['id', 'nome'] },
   ],
   listarPara: (usuario, where = {}) =>

@@ -1,4 +1,17 @@
   </main>
-  <script src="/app.js" defer></script>
+<% if (usuarioLogado) { %>
+</div>
+<% } else { %>
+<footer class="rodape"><div class="container"><%- include('logo') %><p>Campeonatos amadores, do primeiro jogo à final.</p></div></footer>
+<% } %>
+<dialog class="dialogo" id="confirmacao" aria-labelledby="confirmacao-titulo">
+  <h2 id="confirmacao-titulo">Confirmar exclusão</h2>
+  <p></p>
+  <form method="dialog" class="botoes">
+    <button class="btn btn-secundario" value="" autofocus>Voltar</button>
+    <button class="btn btn-perigo" value="sim">Excluir</button>
+  </form>
+</dialog>
+<script src="/app.js" defer></script>
 </body>
 </html>

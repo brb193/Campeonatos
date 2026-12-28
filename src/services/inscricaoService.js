@@ -15,7 +15,7 @@ const exigirSemPartidas = async ({ campeonato_id, equipe_id }) => {
 module.exports = criarServico(InscricaoCampeonato, {
   include: () => [
     { model: Campeonato, as: 'campeonato', attributes: ['id', 'nome', 'status'] },
-    { model: Equipe, as: 'equipe', attributes: ['id', 'nome', 'capitao_id'] },
+    { model: Equipe, as: 'equipe', attributes: ['id', 'nome', 'escudo_url', 'capitao_id'] },
   ],
   filtrarCampos: (usuario, dados) =>
     usuario.perfil === 'CAPITAO'

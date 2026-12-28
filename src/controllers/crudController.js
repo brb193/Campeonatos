@@ -1,5 +1,15 @@
 const { HttpError } = require('../utils/erros');
 const { lerDataHora, paraInputDataHora } = require('../utils/datas');
+const { rotuloDe } = require('../utils/visual');
+
+const mensagemValidacao = (e) => {
+  if (e.validatorKey === 'min') return 'Não são aceitos valores negativos.';
+  if (e.validatorKey === 'max') return `O valor máximo de "${e.path}" é ${e.validatorArgs[0]}.`;
+  if (e.validatorKey === 'isEmail') return 'Informe um e-mail válido.';
+  if (e.validatorKey === 'isUrl') return 'Informe um endereço (URL) válido.';
+  if (e.validatorKey === 'is_null') return `Preencha o campo "${e.path}".`;
+  return e.message;
+};
 
 const mensagemErro = (err) => {
   if (err instanceof HttpError) return err.message;
@@ -8,9 +18,7 @@ const mensagemErro = (err) => {
     return 'Operação bloqueada: existem registros relacionados a este item.';
   }
   if (err.name === 'SequelizeValidationError') {
-    return err.errors
-      .map((e) => (e.validatorKey === 'min' ? 'Não são aceitos valores negativos.' : e.message))
-      .join(' ');
+    return err.errors.map(mensagemValidacao).join(' ');
   }
   return 'Erro inesperado ao processar a solicitação.';
 };
@@ -29,6 +37,11 @@ const extrairDados = (corpo, campos) => {
   return dados;
 };
 
+const statusDe = (err) => {
+  if (err instanceof HttpError) return err.status;
+  return String(err.name).startsWith('Sequelize') && err.name !== 'SequelizeDatabaseError' ? 400 : 500;
+};
+
 const flash = (req, tipo, mensagem) => {
   req.session.flash = { tipo, mensagem };
 };
@@ -45,6 +58,8 @@ const falhar = (req, res, err, destino) => {
 
 module.exports = (config, entidades) => {
   const { servico, rota, titulo, singular, campos, colunas, filtrosQuery = [] } = config;
+  const o = config.feminino ? 'a' : 'o';
+  const rotuloNovo = `Nov${o} ${singular.toLowerCase()}`;
 
   const permissoesDo = (usuario) => ({
     criar: !config.ocultarNovo && config.perfisCriacao.includes(usuario.perfil),
@@ -64,11 +79,11 @@ module.exports = (config, entidades) => {
       const acoes = (config.acoesLinha || [])
         .filter((a) => a.permite(usuario, r))
         .map((a) => ({ label: a.label, href: a.href(r) }));
-      return { r, editar, excluir, acoes };
+      return { r, nome: config.rotulo(r), editar, excluir, acoes };
     });
 
   const carregarOpcoes = async (campo, usuario, contexto) => {
-    if (campo.opcoesFixas) return campo.opcoesFixas.map((valor) => ({ valor, rotulo: campo.rotulos?.[valor] ?? valor }));
+    if (campo.opcoesFixas) return campo.opcoesFixas.map((valor) => ({ valor, rotulo: campo.rotulos?.[valor] ?? rotuloDe(valor) }));
     const alvo = entidades[campo.relacao];
     const where = {
       ...(campo.filtro || {}),
@@ -82,22 +97,23 @@ module.exports = (config, entidades) => {
   const renderFormulario = async (req, res, { registro = null, valores = {}, erro = null }) => {
     const usuario = req.usuario;
     const editando = Boolean(registro);
-    const todosValores = { ...(registro ? registro.get({ plain: true }) : {}), ...valores };
+    const padroes = Object.fromEntries(campos.filter((c) => c.padrao !== undefined).map((c) => [c.nome, c.padrao]));
+    const todosValores = { ...padroes, ...(registro ? registro.get({ plain: true }) : {}), ...valores };
     const camposFormulario = await Promise.all(
       camposDoPerfil(campos, usuario.perfil).map(async (c) => ({
         ...c,
-        requerido: c.requerido === 'criacao' ? !editando : Boolean(c.requerido),
+        requerido: c.requerido === 'criacao' ? !editando : Boolean(c.requerido) || c.padrao !== undefined,
         opcoes: c.tipo === 'select' ? await carregarOpcoes(c, usuario, todosValores) : [],
       }))
     );
-    res.render('crud/form', {
-      titulo: `${editando ? 'Editar' : 'Novo'} ${singular}`,
+    res.status(erro ? statusDe(erro) : 200).render('crud/form', {
+      titulo: editando ? `Editar ${singular.toLowerCase()}` : rotuloNovo,
       rota,
       campos: camposFormulario,
       valores: todosValores,
       action: editando ? `${rota}/${registro.id}` : rota,
       editando,
-      erro,
+      erro: erro && mensagemErro(erro),
       paraInputDataHora,
     });
   };
@@ -116,6 +132,8 @@ module.exports = (config, entidades) => {
           colunas,
           linhas: linhasDe(req.usuario, registros),
           permissoes: permissoesDo(req.usuario),
+          rotuloNovo,
+          vazio: config.vazio ?? 'Nenhum registro encontrado.',
         });
       } catch (err) {
         responderErro(res, err);
@@ -133,6 +151,7 @@ module.exports = (config, entidades) => {
           colunas,
           linhas: registros.map((r) => ({ r, editar: false, excluir: false, acoes: [] })),
           permissoes: { criar: false },
+          vazio: 'Esta equipe ainda não tem jogadores cadastrados.',
         });
       } catch (err) {
         responderErro(res, err);
@@ -151,12 +170,12 @@ module.exports = (config, entidades) => {
       try {
         const dados = extrairDados(req.body, camposDoPerfil(campos, req.usuario.perfil));
         await servico.criar(dados, req.usuario);
-        flash(req, 'success', `${singular} cadastrado(a) com sucesso.`);
+        flash(req, 'success', `${singular} cadastrad${o} com sucesso.`);
         res.redirect(rota);
       } catch (err) {
         if (err instanceof HttpError && err.status === 403) return falhar(req, res, err, rota);
         try {
-          await renderFormulario(req, res, { valores: req.body, erro: mensagemErro(err) });
+          await renderFormulario(req, res, { valores: req.body, erro: err });
         } catch (erroFormulario) {
           responderErro(res, erroFormulario);
         }
@@ -176,17 +195,23 @@ module.exports = (config, entidades) => {
       try {
         const dados = extrairDados(req.body, camposDoPerfil(campos, req.usuario.perfil));
         await servico.atualizar(req.params.id, dados, req.usuario);
-        flash(req, 'success', `${singular} atualizado(a) com sucesso.`);
+        flash(req, 'success', `${singular} atualizad${o} com sucesso.`);
         res.redirect(rota);
       } catch (err) {
-        falhar(req, res, err, `${rota}/${req.params.id}/editar`);
+        // Mostra o formulário de novo, sem perder o que foi digitado.
+        try {
+          const registro = await servico.buscarPorId(req.params.id);
+          await renderFormulario(req, res, { registro, valores: req.body, erro: err });
+        } catch (erroFormulario) {
+          responderErro(res, erroFormulario);
+        }
       }
     },
 
     async excluir(req, res) {
       try {
         await servico.remover(req.params.id, req.usuario);
-        flash(req, 'success', `${singular} excluído(a) com sucesso.`);
+        flash(req, 'success', `${singular} excluíd${o} com sucesso.`);
         res.redirect(rota);
       } catch (err) {
         falhar(req, res, err, rota);

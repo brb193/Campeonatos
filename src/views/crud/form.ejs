@@ -1,45 +1,53 @@
 <%- include('../partials/topo') %>
-<h1 class="h3 mb-3"><%= titulo %></h1>
+<div class="cabecalho">
+  <div>
+    <a class="voltar" href="<%= rota %>">&larr; Voltar</a>
+    <h1><%= titulo %></h1>
+  </div>
+</div>
 
 <% if (erro) { %>
-  <div class="alert alert-danger"><%= erro %></div>
+  <p class="aviso aviso-danger" role="alert"><%= erro %></p>
 <% } %>
 
-<div class="card shadow-sm">
-  <div class="card-body">
-    <form method="post" action="<%= action %>" class="row g-3">
-      <%- include('../partials/csrf') %>
-      <% campos.forEach((c) => { %>
-        <% const valor = c.tipo === 'password' ? '' : valores[c.nome]; %>
-        <div class="<%= c.tipo === 'textarea' ? 'col-12' : 'col-md-6' %>">
-          <label class="form-label" for="<%= c.nome %>"><%= c.label %></label>
-          <% if (c.tipo === 'select') { %>
-            <select class="form-select" id="<%= c.nome %>" name="<%= c.nome %>" <%= c.requerido ? 'required' : '' %>>
-              <option value="">Selecione...</option>
-              <% c.opcoes.forEach((o) => { %>
-                <option value="<%= o.valor %>" <%= String(valor ?? '') === String(o.valor) ? 'selected' : '' %>><%= o.rotulo %></option>
-              <% }) %>
-            </select>
-          <% } else if (c.tipo === 'textarea') { %>
-            <textarea class="form-control" id="<%= c.nome %>" name="<%= c.nome %>" rows="3"><%= valor ?? '' %></textarea>
-          <% } else { %>
-            <input
-              class="form-control"
-              type="<%= c.tipo %>"
-              id="<%= c.nome %>"
-              name="<%= c.nome %>"
-              value="<%= c.tipo === 'datetime-local' ? paraInputDataHora(valor) : (valor ?? '') %>"
-              <%= c.requerido ? 'required' : '' %>
-              <%= c.tipo === 'number' ? 'step="1" min="0"' : '' %>>
-          <% } %>
-        </div>
-      <% }) %>
-
-      <div class="col-12 d-flex gap-2">
-        <button class="btn btn-primary" type="submit">Salvar</button>
-        <a class="btn btn-outline-secondary" href="<%= rota %>">Voltar</a>
+<div class="caixa">
+  <form method="post" action="<%= action %>" class="row g-3">
+    <%- include('../partials/csrf') %>
+    <% campos.forEach((c) => { %>
+      <% const valor = c.tipo === 'password' ? '' : valores[c.nome]; %>
+      <% const ajuda = editando ? c.ajudaEdicao : c.ajuda; %>
+      <div class="<%= c.tipo === 'textarea' ? 'col-12' : 'col-md-6' %>">
+        <label class="form-label" for="<%= c.nome %>"><%= c.label %><% if (!c.requerido) { %> <span class="opcional">(opcional)</span><% } %></label>
+        <% if (c.tipo === 'select') { %>
+          <select class="form-select" id="<%= c.nome %>" name="<%= c.nome %>" <%= c.requerido ? 'required' : '' %>>
+            <% if (c.padrao === undefined) { %><option value=""><%= c.requerido ? 'Selecione' : 'Nenhum' %></option><% } %>
+            <% c.opcoes.forEach((o) => { %>
+              <option value="<%= o.valor %>" <%= String(valor ?? '') === String(o.valor) ? 'selected' : '' %>><%= o.rotulo %></option>
+            <% }) %>
+          </select>
+        <% } else if (c.tipo === 'textarea') { %>
+          <textarea class="form-control" id="<%= c.nome %>" name="<%= c.nome %>" rows="3"><%= valor ?? '' %></textarea>
+        <% } else { %>
+          <input
+            class="form-control"
+            type="<%= c.tipo %>"
+            id="<%= c.nome %>"
+            name="<%= c.nome %>"
+            value="<%= c.tipo === 'datetime-local' ? paraInputDataHora(valor) : (valor ?? '') %>"
+            <%- ajuda ? `aria-describedby="${c.nome}-ajuda"` : '' %>
+            <%= c.requerido ? 'required' : '' %>
+            <%- c.tipo === 'password' ? 'autocomplete="new-password"' : '' %>
+            <%- c.tipo === 'number' ? 'step="1" min="0"' : '' %>
+            <%- c.max !== undefined ? `max="${c.max}"` : '' %>>
+        <% } %>
+        <% if (ajuda) { %><div class="form-text" id="<%= c.nome %>-ajuda"><%= ajuda %></div><% } %>
       </div>
-    </form>
-  </div>
+    <% }) %>
+
+    <div class="col-12 botoes mt-4">
+      <button class="btn btn-primary" type="submit">Salvar</button>
+      <a class="btn btn-secundario" href="<%= rota %>">Cancelar</a>
+    </div>
+  </form>
 </div>
 <%- include('../partials/rodape') %>

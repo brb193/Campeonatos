@@ -9,6 +9,8 @@ const webRoutes = require('./routes/web');
 const apiRoutes = require('./routes/api');
 const gerarEspecificacao = require('./docs/swagger');
 const csrf = require('./middlewares/csrf');
+const menu = require('./config/menu');
+const visual = require('./utils/visual');
 const salvarAntesDeRedirecionar = require('./middlewares/salvarAntesDeRedirecionar');
 const { sequelize } = require('./models');
 const { HttpError } = require('./utils/erros');
@@ -20,6 +22,7 @@ const app = express();
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+Object.assign(app.locals, visual, { menuDe: (perfil) => menu[perfil] ?? [] });
 
 // Na hospedagem, a aplicação fica atrás de um proxy HTTPS.
 if (PRODUCAO) app.set('trust proxy', 1);
@@ -41,7 +44,7 @@ app.use(express.json());
 
 const especificacao = gerarEspecificacao();
 app.get('/api-docs.json', (req, res) => res.json(especificacao));
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(especificacao, { customSiteTitle: 'API Campeonatos' }));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(especificacao, { customSiteTitle: 'API Rodada' }));
 app.use(apiRoutes);
 app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 
@@ -61,7 +64,8 @@ app.use(
 app.use(salvarAntesDeRedirecionar);
 
 app.use((req, res, next) => {
-  res.locals.titulo = 'Plataforma de Campeonatos';
+  res.locals.titulo = 'Rodada';
+  res.locals.caminho = req.path;
   res.locals.usuarioLogado = req.session.usuario || null;
   res.locals.flash = req.session.flash;
   delete req.session.flash;

@@ -19,7 +19,7 @@ module.exports = {
       res.redirect(destino);
     } catch (err) {
       const mensagem = err instanceof HttpError ? err.message : 'Não foi possível entrar agora.';
-      res.status(401).render('login', { titulo: 'Entrar', erro: mensagem });
+      res.status(401).render('login', { titulo: 'Entrar', erro: mensagem, email: req.body.email });
     }
   },
 
