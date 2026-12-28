@@ -1,0 +1,44 @@
+<%- include('../partials/topo') %>
+<h1 class="h3 mb-3"><%= titulo %></h1>
+
+<% if (erro) { %>
+  <div class="alert alert-danger"><%= erro %></div>
+<% } %>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post" action="<%= action %>" class="row g-3">
+      <% campos.forEach((c) => { %>
+        <% const valor = c.tipo === 'password' ? '' : valores[c.nome]; %>
+        <div class="<%= c.tipo === 'textarea' ? 'col-12' : 'col-md-6' %>">
+          <label class="form-label" for="<%= c.nome %>"><%= c.label %></label>
+          <% if (c.tipo === 'select') { %>
+            <select class="form-select" id="<%= c.nome %>" name="<%= c.nome %>" <%= c.requerido ? 'required' : '' %>>
+              <option value="">Selecione...</option>
+              <% c.opcoes.forEach((o) => { %>
+                <option value="<%= o.valor %>" <%= String(valor ?? '') === String(o.valor) ? 'selected' : '' %>><%= o.rotulo %></option>
+              <% }) %>
+            </select>
+          <% } else if (c.tipo === 'textarea') { %>
+            <textarea class="form-control" id="<%= c.nome %>" name="<%= c.nome %>" rows="3"><%= valor ?? '' %></textarea>
+          <% } else { %>
+            <input
+              class="form-control"
+              type="<%= c.tipo %>"
+              id="<%= c.nome %>"
+              name="<%= c.nome %>"
+              value="<%= c.tipo === 'datetime-local' ? paraInputDataHora(valor) : (valor ?? '') %>"
+              <%= c.requerido ? 'required' : '' %>
+              <%= c.tipo === 'number' ? 'step="1" min="0"' : '' %>>
+          <% } %>
+        </div>
+      <% }) %>
+
+      <div class="col-12 d-flex gap-2">
+        <button class="btn btn-primary" type="submit">Salvar</button>
+        <a class="btn btn-outline-secondary" href="<%= rota %>">Voltar</a>
+      </div>
+    </form>
+  </div>
+</div>
+<%- include('../partials/rodape') %>

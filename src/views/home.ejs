@@ -1,0 +1,24 @@
+<%- include('partials/topo') %>
+<h1 class="h3 mb-1">Olá, <%= usuarioLogado.nome %></h1>
+<p class="text-muted mb-4">Perfil: <%= usuarioLogado.perfil %></p>
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <h2 class="h5">Campeonatos</h2><p class="text-muted small">Consulte campeonatos e inscrições.</p>
+      <a class="btn btn-sm btn-outline-primary" href="/campeonatos">Abrir</a>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <h2 class="h5">Partidas</h2><p class="text-muted small">Partidas, placares e status.</p>
+      <a class="btn btn-sm btn-outline-primary" href="/partidas">Abrir</a>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <h2 class="h5">Súmulas</h2><p class="text-muted small">Estatísticas dos jogadores por partida.</p>
+      <a class="btn btn-sm btn-outline-primary" href="/sumulas">Abrir</a>
+    </div></div>
+  </div>
+</div>
+<%- include('partials/rodape') %>
