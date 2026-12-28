@@ -11,6 +11,8 @@ const ehCapitaoDe = async (equipeId, usuario) => {
   return Boolean(equipe && String(equipe.capitao_id) === String(usuario.id));
 };
 
+const FINALIZADA = 'Esta partida já foi finalizada. Só um administrador pode reabri-la.';
+
 const ehArbitroDe = async (partidaId, usuario) => {
   if (!partidaId) return false;
   const partida = await Partida.findByPk(partidaId);
@@ -65,6 +67,7 @@ const regras = {
     if (acao !== 'editar' || String(registro.arbitro_id) !== String(usuario.id)) {
       negar('Você só pode atualizar o placar e o status das partidas que apita.');
     }
+    if (registro.status === 'FINALIZADA') negar(FINALIZADA);
   },
 
   '/sumulas': async (acao, usuario, registro, dados) => {
@@ -75,6 +78,8 @@ const regras = {
       if (!(await ehArbitroDe(partidaId, usuario))) {
         negar('Esta partida não está escalada para você.');
       }
+      const partida = await Partida.findByPk(partidaId);
+      if (partida.status === 'FINALIZADA') negar(FINALIZADA);
     }
   },
 };

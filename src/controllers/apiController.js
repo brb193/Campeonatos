@@ -1,8 +1,19 @@
 const { HttpError } = require('../utils/erros');
 const { mensagemErro, camposDoPerfil, extrairDados } = require('./crudController').helpers;
 
+const ERROS_DE_DADOS = [
+  'SequelizeValidationError',
+  'SequelizeUniqueConstraintError',
+  'SequelizeForeignKeyConstraintError',
+];
+
+const statusDo = (err) => {
+  if (err instanceof HttpError) return err.status;
+  return ERROS_DE_DADOS.includes(err.name) ? 400 : 500;
+};
+
 const erroJson = (res, err) => {
-  const status = err instanceof HttpError ? err.status : 500;
+  const status = statusDo(err);
   res.status(status).json({ erro: status === 500 ? 'Erro interno do servidor.' : mensagemErro(err) });
 };
 

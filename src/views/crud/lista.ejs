@@ -36,7 +36,8 @@
                 <a class="btn btn-sm btn-outline-secondary" href="<%= rota %>/<%= linha.r.id %>/editar">Editar</a>
               <% } %>
               <% if (linha.excluir) { %>
-                <form class="d-inline" method="post" action="<%= rota %>/<%= linha.r.id %>/excluir" onsubmit="return confirm('Excluir este registro?');">
+                <form class="d-inline" method="post" action="<%= rota %>/<%= linha.r.id %>/excluir" data-confirmar="Excluir este registro?">
+                  <%- include('../partials/csrf') %>
                   <button class="btn btn-sm btn-outline-danger" type="submit">Excluir</button>
                 </form>
               <% } %>

@@ -9,6 +9,7 @@ const criarServico = (Model, hooks = {}) => {
     filtrarCampos: (usuario, dados) => dados,
     validar: async () => {},
     aposAlterar: async () => {},
+    antesRemover: async () => {},
     listarPara: (usuario, where = {}) => servico.listar(where),
     ...hooks,
   };
@@ -49,6 +50,7 @@ const criarServico = (Model, hooks = {}) => {
 
     async remover(id) {
       const registro = await servico.buscarPorId(id);
+      await h.antesRemover(registro);
       await registro.destroy();
       await h.aposAlterar(registro);
     },

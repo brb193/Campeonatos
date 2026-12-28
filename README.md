@@ -1,6 +1,6 @@
 # Plataforma de Gestão de Campeonatos Amadores
 
-Sistema web para organizar campeonatos amadores de futebol, vôlei, basquete e outras modalidades: cadastro de equipes e jogadores, inscrições em campeonatos, partidas com árbitro e súmulas com as estatísticas de cada jogador.
+Sistema web para organizar campeonatos amadores de futsal, vôlei de areia e basquete 3x3: cadastro de equipes e jogadores, inscrições em campeonatos, partidas com árbitro e súmulas com as estatísticas de cada jogador.
 
 ## Tecnologias
 
@@ -39,7 +39,11 @@ JWT_EXPIRES_IN=8h
 npm run seed
 ```
 
-Esse comando sincroniza as tabelas com os models e cria os três usuários de teste e a modalidade "Futebol".
+Esse comando sincroniza as tabelas com os models e cria os três usuários de teste e as modalidades futsal, vôlei de areia e basquete 3x3. Rode-o de novo sempre que mudar um model.
+
+> O seed usa `sync({ alter: true })`, que **apaga do banco as colunas que não existem mais nos models**. Faça backup antes de rodá-lo em um banco com dados reais e não use o mesmo banco para versões diferentes do projeto. O `npm start` só cria tabelas que faltam.
+
+Com `NODE_ENV=production`, os usuários de teste não são criados: defina `ADMIN_EMAIL` e `ADMIN_SENHA` no `.env` para criar o primeiro administrador.
 
 ### 4. Iniciar o servidor
 
@@ -54,6 +58,13 @@ npm run dev    # desenvolvimento (reinicia ao salvar, com nodemon)
 | http://localhost:3000/api/v1 | API REST |
 | http://localhost:3000/api-docs | Documentação da API (Swagger) |
 
+### 5. Rodar os testes
+
+```bash
+npm test                  # regras das modalidades e datas, sem banco
+npm run test:integracao   # API e telas, em um schema temporário do banco do .env
+```
+
 ### Usuários de teste
 
 | Perfil | E-mail | Senha |
@@ -64,7 +75,7 @@ npm run dev    # desenvolvimento (reinicia ao salvar, com nodemon)
 
 ## Banco de dados
 
-O banco tem oito tabelas: `usuarios`, `modalidades`, `campeonatos`, `equipes`, `jogadores`, `inscricoes_campeonato`, `partidas` e `sumulas_estatisticas`. As associações estão em [src/models/index.js](src/models/index.js).
+O banco tem oito tabelas de negócio, além de `sessoes` (login web): `usuarios`, `modalidades`, `campeonatos`, `equipes`, `jogadores`, `inscricoes_campeonato`, `partidas` e `sumulas_estatisticas`. As associações estão em [src/models/index.js](src/models/index.js).
 
 **Relacionamentos N:N**
 
@@ -98,6 +109,21 @@ O banco tem oito tabelas: `usuarios`, `modalidades`, `campeonatos`, `equipes`, `
 | Partidas | CRUD | lê | lê; edita placar e status **das partidas que apita** |
 | Súmulas | CRUD | lê | CRUD **das partidas que apita** |
 
+### Regras das partidas
+
+| Modalidade | Pontos (vitória / empate / derrota) | Placar final |
+|---|---|---|
+| Futsal | 3 / 1 / 0 | Aceita empate |
+| Vôlei de areia | 2 / – / 1 | Em sets: 2 x 0 ou 2 x 1 |
+| Basquete 3x3 | 1 / – / 0 | Não aceita empate |
+
+- As duas equipes precisam ter inscrição **aprovada** no campeonato.
+- Uma equipe com partidas marcadas não pode ter a inscrição cancelada ou alterada.
+- Depois de finalizada, só o ADMIN altera a partida e as súmulas dela. O árbitro deve lançar a súmula **antes** de finalizar.
+- Os horários são sempre os de Brasília. Na API, um horário sem fuso é lido como Brasília.
+
+As regras ficam em [src/regras/modalidades.js](src/regras/modalidades.js).
+
 ## Arquitetura (MVC)
 
 ```
@@ -114,8 +140,9 @@ src/
 │   ├── apiController.js       # API REST (responde em JSON)
 │   ├── authController.js      # login e logout web (sessão)
 │   └── authApiController.js   # login da API (gera o JWT)
+├── regras/              # pontuação e placar de cada modalidade
 ├── services/            # regras de negócio e acesso aos models
-├── middlewares/         # autenticação e autorização
+├── middlewares/         # autenticação, autorização, CSRF e limite de login
 ├── routes/
 │   ├── web.js           # rotas do sistema web
 │   └── api.js           # rotas da API REST
@@ -204,6 +231,7 @@ Também existe a rota `GET /api/v1/equipes/{id}/jogadores`, que lista o elenco d
 | 401 | Token ausente, inválido ou expirado; ou login incorreto |
 | 403 | O perfil não tem permissão, ou o registro pertence a outro usuário |
 | 404 | Registro ou rota não encontrados |
+| 429 | Muitas tentativas de login (10 falhas em 15 minutos) |
 | 500 | Erro interno do servidor |
 
 Todos os erros vêm no formato `{ "erro": "mensagem" }`.

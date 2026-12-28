@@ -9,9 +9,13 @@ module.exports = {
 
   async login(req, res) {
     try {
-      req.session.usuario = await authService.autenticar(req.body.email, req.body.senha);
+      const usuario = await authService.autenticar(req.body.email, req.body.senha);
       const destino = req.session.destino || '/';
-      delete req.session.destino;
+      // Troca o identificador da sessão no login (evita fixação de sessão).
+      await new Promise((ok, falha) => {
+        req.session.regenerate((err) => (err ? falha(err) : ok()));
+      });
+      req.session.usuario = usuario;
       res.redirect(destino);
     } catch (err) {
       const mensagem = err instanceof HttpError ? err.message : 'Não foi possível entrar agora.';

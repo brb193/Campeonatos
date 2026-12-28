@@ -2,6 +2,7 @@ const express = require('express');
 const authJwt = require('../middlewares/authJwt');
 const checkRole = require('../middlewares/checkRole');
 const checkDono = require('../middlewares/checkDono');
+const limiteLogin = require('../middlewares/limiteLogin');
 const entidades = require('../config/entidades');
 const criarApiController = require('../controllers/apiController');
 const authApiController = require('../controllers/authApiController');
@@ -11,7 +12,7 @@ const T = ['ADMIN', 'CAPITAO', 'ARBITRO'];
 
 const acesso = (perfis) => [authJwt, checkRole(perfis)];
 
-router.post('/api/v1/auth/login', authApiController.login);
+router.post('/api/v1/auth/login', limiteLogin, authApiController.login);
 
 Object.values(entidades).forEach((config) => {
   const ctrl = criarApiController(config, entidades);
