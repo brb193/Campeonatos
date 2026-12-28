@@ -13,6 +13,9 @@ const inscricaoService = require('../services/inscricaoService');
 const partidaService = require('../services/partidaService');
 const sumulaService = require('../services/sumulaService');
 
+const { CODIGOS, ROTULOS } = require('../regras/modalidades');
+const { formatarDataHora } = require('../utils/datas');
+
 const T = ['ADMIN', 'CAPITAO', 'ARBITRO'];
 const A = ['ADMIN'];
 const AC = ['ADMIN', 'CAPITAO'];
@@ -24,13 +27,13 @@ const dataCurta = (d) => {
   return `${dia}/${mes}/${ano}`;
 };
 
-const dataHora = (d) => (d ? new Date(d).toLocaleString('pt-BR') : '-');
-
 const nome = (r) => r.nome ?? '-';
 
 const ehAdmin = (u) => u.perfil === 'ADMIN';
 const ehCapitaoDaEquipe = (u, equipe) => u.perfil === 'CAPITAO' && equipe?.capitao_id === u.id;
-const ehArbitroDaPartida = (u, partida) => u.perfil === 'ARBITRO' && partida?.arbitro_id === u.id;
+// Depois de finalizada, só o administrador altera a partida e as súmulas.
+const arbitroPodeAlterar = (u, partida) =>
+  u.perfil === 'ARBITRO' && partida?.arbitro_id === u.id && partida.status !== 'FINALIZADA';
 
 module.exports = {
   usuarios: {
@@ -68,12 +71,14 @@ module.exports = {
     perfisExclusao: A,
     colunas: [
       { label: 'Nome', valor: (r) => r.nome },
-      { label: 'Jogadores em campo', valor: (r) => r.qtd_jogadores_campo },
+      { label: 'Regras', valor: (r) => ROTULOS[r.regra] ?? '-' },
+      { label: 'Jogadores em quadra', valor: (r) => r.qtd_jogadores_campo },
       { label: 'Descrição', valor: (r) => r.descricao ?? '-' },
     ],
     campos: [
       { nome: 'nome', label: 'Nome', tipo: 'text', requerido: true },
-      { nome: 'qtd_jogadores_campo', label: 'Jogadores em campo', tipo: 'number', requerido: true },
+      { nome: 'regra', label: 'Regras da modalidade', tipo: 'select', opcoesFixas: CODIGOS, rotulos: ROTULOS, requerido: true },
+      { nome: 'qtd_jogadores_campo', label: 'Jogadores em quadra', tipo: 'number', requerido: true },
       { nome: 'descricao', label: 'Descrição', tipo: 'textarea' },
     ],
   },
@@ -210,18 +215,18 @@ module.exports = {
     perfisEdicao: AA,
     perfisExclusao: A,
     permissaoLinha: (u, r) => ({
-      editar: ehAdmin(u) || ehArbitroDaPartida(u, r),
+      editar: ehAdmin(u) || arbitroPodeAlterar(u, r),
       excluir: ehAdmin(u),
     }),
     acoesLinha: [
       {
         label: 'Lançar súmula',
         href: (r) => `/sumulas/novo?partida_id=${r.id}`,
-        permite: (u, r) => ehAdmin(u) || ehArbitroDaPartida(u, r),
+        permite: (u, r) => ehAdmin(u) || arbitroPodeAlterar(u, r),
       },
     ],
     colunas: [
-      { label: 'Data', valor: (r) => dataHora(r.data_hora) },
+      { label: 'Data', valor: (r) => formatarDataHora(r.data_hora) },
       { label: 'Local', valor: (r) => r.local },
       { label: 'Campeonato', valor: (r) => r.campeonato?.nome ?? '-' },
       { label: 'Partida', valor: (r) => `${r.mandante?.nome ?? '-'} x ${r.visitante?.nome ?? '-'}` },
@@ -262,7 +267,7 @@ module.exports = {
     perfisEdicao: AA,
     perfisExclusao: AA,
     permissaoLinha: (u, r) => {
-      const pode = ehAdmin(u) || ehArbitroDaPartida(u, r.partida);
+      const pode = ehAdmin(u) || arbitroPodeAlterar(u, r.partida);
       return { editar: pode, excluir: pode };
     },
     colunas: [

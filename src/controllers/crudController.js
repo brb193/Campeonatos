@@ -1,4 +1,5 @@
 const { HttpError } = require('../utils/erros');
+const { lerDataHora, paraInputDataHora } = require('../utils/datas');
 
 const mensagemErro = (err) => {
   if (err instanceof HttpError) return err.message;
@@ -14,13 +15,6 @@ const mensagemErro = (err) => {
   return 'Erro inesperado ao processar a solicitação.';
 };
 
-const paraInputDataHora = (valor) => {
-  if (!valor) return '';
-  const d = new Date(valor);
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-};
-
 const camposDoPerfil = (campos, perfil) => campos.filter((c) => !c.perfis || c.perfis.includes(perfil));
 
 const extrairDados = (corpo, campos) => {
@@ -29,7 +23,8 @@ const extrairDados = (corpo, campos) => {
     if (!(campo.nome in corpo)) continue;
     const valor = corpo[campo.nome];
     if (campo.tipo === 'password' && valor === '') continue;
-    dados[campo.nome] = valor === '' ? null : valor;
+    if (valor === '' || valor === null) dados[campo.nome] = null;
+    else dados[campo.nome] = campo.tipo === 'datetime-local' ? lerDataHora(valor) : valor;
   }
   return dados;
 };
@@ -73,7 +68,7 @@ module.exports = (config, entidades) => {
     });
 
   const carregarOpcoes = async (campo, usuario, contexto) => {
-    if (campo.opcoesFixas) return campo.opcoesFixas.map((valor) => ({ valor, rotulo: valor }));
+    if (campo.opcoesFixas) return campo.opcoesFixas.map((valor) => ({ valor, rotulo: campo.rotulos?.[valor] ?? valor }));
     const alvo = entidades[campo.relacao];
     const where = {
       ...(campo.filtro || {}),

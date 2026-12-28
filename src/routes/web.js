@@ -2,6 +2,7 @@ const express = require('express');
 const authSession = require('../middlewares/authSession');
 const checkRole = require('../middlewares/checkRole');
 const checkDono = require('../middlewares/checkDono');
+const limiteLogin = require('../middlewares/limiteLogin');
 const entidades = require('../config/entidades');
 const criarCrudController = require('../controllers/crudController');
 const authController = require('../controllers/authController');
@@ -9,7 +10,7 @@ const authController = require('../controllers/authController');
 const router = express.Router();
 
 router.get('/login', authController.formularioLogin);
-router.post('/login', authController.login);
+router.post('/login', limiteLogin, authController.login);
 router.post('/logout', authSession, authController.logout);
 router.get('/', authSession, authController.inicio);
 

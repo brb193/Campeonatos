@@ -8,6 +8,7 @@
           <div class="alert alert-danger"><%= erro %></div>
         <% } %>
         <form method="post" action="/login" class="vstack gap-3">
+          <%- include('partials/csrf') %>
           <div>
             <label class="form-label" for="email">E-mail</label>
             <input class="form-control" type="email" id="email" name="email" required>

@@ -8,6 +8,7 @@ const InscricaoCampeonato = require('./InscricaoCampeonato')(sequelize);
 const Jogador = require('./Jogador')(sequelize);
 const Partida = require('./Partida')(sequelize);
 const SumulaEstatistica = require('./SumulaEstatistica')(sequelize);
+const Sessao = require('./Sessao')(sequelize);
 
 Modalidade.hasMany(Campeonato, { foreignKey: { name: 'modalidade_id', allowNull: false }, as: 'campeonatos' });
 Campeonato.belongsTo(Modalidade, { foreignKey: { name: 'modalidade_id', allowNull: false }, as: 'modalidade' });
@@ -70,4 +71,5 @@ module.exports = {
   Jogador,
   Partida,
   SumulaEstatistica,
+  Sessao,
 };

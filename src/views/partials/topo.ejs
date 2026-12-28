@@ -24,6 +24,7 @@
         <% } %>
       </div>
       <form method="post" action="/logout" class="ms-auto d-flex align-items-center gap-2">
+        <%- include('csrf') %>
         <span class="text-light small"><%= usuarioLogado.nome %> (<%= usuarioLogado.perfil %>)</span>
         <button class="btn btn-sm btn-outline-light" type="submit">Sair</button>
       </form>
